@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Create Agent — SupportDesk{% endblock %}
+{% block page_title %}Create Agent{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.agents') }}" class="btn-sd-ghost"><i class="bi bi-arrow-left"></i> Back</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:480px;">
+  <div class="sd-card">
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="mb-3">
+        {{ form.name.label(class="form-label") }}
+        {{ form.name(class="form-control") }}
+        {% for e in form.name.errors %}<div style="font-size:0.78rem;color:var(--sd-danger);margin-top:4px;">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="mb-3">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-control") }}
+        {% for e in form.email.errors %}<div style="font-size:0.78rem;color:var(--sd-danger);margin-top:4px;">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="mb-4">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-control") }}
+        {% for e in form.password.errors %}<div style="font-size:0.78rem;color:var(--sd-danger);margin-top:4px;">{{ e }}</div>{% endfor %}
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button type="submit" class="btn-sd-primary"><i class="bi bi-person-plus"></i> Create Agent</button>
+        <a href="{{ url_for('admin.agents') }}" class="btn-sd-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

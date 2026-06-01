@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}All Tickets — SupportDesk{% endblock %}
+{% block page_title %}All Tickets{% endblock %}
+
+{% block content %}
+<div class="sd-card p-0">
+  <div style="overflow-x:auto;">
+    <table class="sd-table">
+      <thead><tr><th>ID</th><th>Title</th><th>Customer</th><th>Agent</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for t in tickets %}
+        <tr>
+          <td><span class="ticket-id">#{{ t.id }}</span></td>
+          <td><a href="{{ url_for('agent.view_ticket', ticket_id=t.id) }}">{{ t.title[:60] }}{% if t.title|length > 60 %}...{% endif %}</a></td>
+          <td style="font-size:0.8rem;color:var(--sd-muted);">{{ t.creator.name }}</td>
+          <td style="font-size:0.8rem;">{{ t.assignee.name if t.assignee else '—' }}</td>
+          <td style="font-size:0.78rem;color:var(--sd-muted);">{{ t.category.value.replace('_',' ').title() }}</td>
+          <td><span class="badge-priority bp-{{ t.priority.value }}">{{ t.priority.value }}</span></td>
+          <td><span class="badge-status bs-{{ t.status.value }}">{{ t.status.value.replace('_',' ') }}</span></td>
+          <td style="font-size:0.8rem;color:var(--sd-muted);">{{ t.created_at.strftime('%b %d, %Y') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

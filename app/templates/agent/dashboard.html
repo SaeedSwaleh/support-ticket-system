@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Agent Dashboard — SupportDesk{% endblock %}
+{% block page_title %}Agent Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  {% for label, val, color in [
+    ('Total', stats.total, 'var(--sd-text)'),
+    ('Open', stats.open, 'var(--sd-accent)'),
+    ('In Progress', stats.in_progress, 'var(--sd-warning)'),
+    ('Resolved', stats.resolved, 'var(--sd-success)'),
+    ('Mine', stats.mine, 'var(--sd-purple)'),
+  ] %}
+  <div class="col-6 col-md">
+    <div class="stat-card">
+      <div class="stat-label">{{ label }}</div>
+      <div class="stat-value" style="color:{{ color }};">{{ val }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Filters -->
+<div class="sd-card mb-4" style="padding:14px 18px;">
+  <form method="GET" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <select name="status" class="form-select" style="width:auto;" onchange="this.form.submit()">
+      <option value="">All Statuses</option>
+      {% for s in TicketStatus %}<option value="{{ s.value }}" {% if s.value == status_filter %}selected{% endif %}>{{ s.value.replace('_',' ').title() }}</option>{% endfor %}
+    </select>
+    <select name="priority" class="form-select" style="width:auto;" onchange="this.form.submit()">
+      <option value="">All Priorities</option>
+      {% for p in TicketPriority %}<option value="{{ p.value }}" {% if p.value == priority_filter %}selected{% endif %}>{{ p.value.title() }}</option>{% endfor %}
+    </select>
+    <select name="assigned" class="form-select" style="width:auto;" onchange="this.form.submit()">
+      <option value="">All Assignments</option>
+      <option value="me" {% if assigned_filter=='me' %}selected{% endif %}>Assigned to Me</option>
+      <option value="unassigned" {% if assigned_filter=='unassigned' %}selected{% endif %}>Unassigned</option>
+    </select>
+    {% if status_filter or priority_filter or assigned_filter %}
+    <a href="{{ url_for('agent.dashboard') }}" class="btn-sd-ghost" style="padding:7px 14px;">
+      <i class="bi bi-x"></i> Clear
+    </a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Ticket list -->
+<div class="sd-card p-0">
+  {% if tickets %}
+  <div style="overflow-x:auto;">
+    <table class="sd-table">
+      <thead>
+        <tr><th>ID</th><th>Title</th><th>Customer</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Created</th></tr>
+      </thead>
+      <tbody>
+        {% for t in tickets %}
+        <tr>
+          <td><span class="ticket-id">#{{ t.id }}</span></td>
+          <td><a href="{{ url_for('agent.view_ticket', ticket_id=t.id) }}">{{ t.title }}</a></td>
+          <td style="color:var(--sd-muted);font-size:0.8rem;">{{ t.creator.name }}</td>
+          <td><span class="badge-priority bp-{{ t.priority.value }}">{{ t.priority.value }}</span></td>
+          <td><span class="badge-status bs-{{ t.status.value }}">{{ t.status.value.replace('_',' ') }}</span></td>
+          <td style="font-size:0.8rem;">
+            {% if t.assignee %}<span style="color:var(--sd-text);">{{ t.assignee.name }}</span>
+            {% else %}<span style="color:var(--sd-muted);">—</span>{% endif %}
+          </td>
+          <td style="color:var(--sd-muted);font-size:0.8rem;">{{ t.created_at.strftime('%b %d') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:60px;color:var(--sd-muted);">
+    <i class="bi bi-funnel" style="font-size:2rem;opacity:0.4;display:block;margin-bottom:10px;"></i>
+    No tickets match the current filters.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

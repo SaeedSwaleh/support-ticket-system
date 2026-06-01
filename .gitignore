@@ -1,19 +1,11 @@
-# Python
+.env
 __pycache__/
 *.pyc
 *.pyo
+instance/
+.venv/
 venv/
-.env
-.venv
-
-# Database
-*.db
-*.sqlite
-
-# IDE
-.vscode/
-.idea/
-
-# Environment variables
-.env
-.env.local 
+*.egg-info/
+dist/
+build/
+.DS_Store

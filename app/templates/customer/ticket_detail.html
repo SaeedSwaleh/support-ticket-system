@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ ticket.id }}{% endblock %}
+{% block page_title %}Ticket #{{ ticket.id }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Left: ticket + comments -->
+  <div class="col-md-8">
+    <div class="sd-card mb-4">
+      <div class="sd-card-header">
+        <span>{{ ticket.title }}</span>
+        {% set sc = {'Open':'badge-open','In Progress':'badge-progress','Resolved':'badge-resolved','Closed':'badge-closed'} %}
+        <span class="badge-status {{ sc.get(ticket.status, '') }}">{{ ticket.status }}</span>
+      </div>
+      <div class="sd-card-body">
+        <p style="color:#1A1917;line-height:1.7;white-space:pre-wrap;">{{ ticket.description }}</p>
+      </div>
+    </div>
+
+    <!-- Comments -->
+    {% if comments %}
+    <h3 style="font-size:15px;font-weight:700;margin-bottom:14px;">
+      Replies <span style="color:#6B6860;font-weight:400;">({{ comments|length }})</span>
+    </h3>
+    {% for comment in comments %}
+    <div class="comment-bubble {{ 'internal' if comment.is_internal else '' }}">
+      <div class="comment-meta">
+        <strong style="color:#1A1917;">{{ comment.author.name }}</strong>
+        <span style="margin: 0 6px;">·</span>
+        {{ comment.created_at.strftime('%d %b %Y, %H:%M') }}
+        {% if comment.is_internal %}
+          <span style="background:#FDE68A;color:#854D0E;font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;margin-left:6px;">Internal</span>
+        {% endif %}
+      </div>
+      <div class="comment-body" style="white-space:pre-wrap;">{{ comment.content }}</div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if ticket.status not in ('Closed',) %}
+    <div class="sd-card mt-4">
+      <div class="sd-card-header"><span>Add a reply</span></div>
+      <div class="sd-card-body">
+        <form method="POST" action="{{ url_for('customer.ticket_detail', ticket_id=ticket.id) }}">
+          {{ comment_form.hidden_tag() }}
+          <div class="sd-form-group">
+            {{ comment_form.content(class="sd-input", rows=4, placeholder="Type your message here…") }}
+            {% for err in comment_form.content.errors %}<div class="error-text">{{ err }}</div>{% endfor %}
+          </div>
+          {{ comment_form.submit(class="btn-sd-primary") }}
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: ticket meta -->
+  <div class="col-md-4">
+    <div class="sd-card">
+      <div class="sd-card-header"><span>Ticket details</span></div>
+      <div class="sd-card-body" style="padding: 0;">
+        {% macro detail_row(label, value) %}
+        <div style="padding: 12px 20px; border-bottom: 1px solid #E4E2DB; display:flex; justify-content:space-between; font-size:14px;">
+          <span style="color:#6B6860;">{{ label }}</span>
+          <span style="font-weight:500;">{{ value }}</span>
+        </div>
+        {% endmacro %}
+
+        {{ detail_row('Ticket ID', '#' ~ ticket.id) }}
+        {{ detail_row('Category', ticket.category) }}
+        <div style="padding: 12px 20px; border-bottom: 1px solid #E4E2DB; display:flex; justify-content:space-between; font-size:14px;">
+          <span style="color:#6B6860;">Priority</span>
+          <span class="badge-priority badge-{{ ticket.priority|lower }}">{{ ticket.priority }}</span>
+        </div>
+        {{ detail_row('Submitted', ticket.created_at.strftime('%d %b %Y')) }}
+        {% if ticket.assignee %}
+          {{ detail_row('Agent', ticket.assignee.name) }}
+        {% else %}
+          {{ detail_row('Agent', 'Unassigned') }}
+        {% endif %}
+        {% if ticket.resolution_time_hours %}
+          {{ detail_row('Resolved in', ticket.resolution_time_hours ~ 'h') }}
+        {% endif %}
+      </div>
+    </div>
+
+    <a href="{{ url_for('customer.dashboard') }}" class="btn-sd-outline mt-3" style="width:100%;justify-content:center;">
+      <i class="bi bi-arrow-left"></i> Back to my tickets
+    </a>
+  </div>
+</div>
+{% endblock %}

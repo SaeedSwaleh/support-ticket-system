@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — SupportDesk{% endblock %}
+{% block page_title %}Analytics Dashboard{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.create_agent') }}" class="btn-sd-primary">
+    <i class="bi bi-person-plus"></i> Add Agent
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  {% for label, val, color in [
+    ('Total Tickets', stats.total_tickets, 'var(--sd-text)'),
+    ('Open', stats.open, 'var(--sd-accent)'),
+    ('In Progress', stats.in_progress, 'var(--sd-warning)'),
+    ('Resolved', stats.resolved, 'var(--sd-success)'),
+    ('Unassigned', stats.unassigned, 'var(--sd-danger)'),
+    ('Agents', stats.total_agents, 'var(--sd-purple)'),
+  ] %}
+  <div class="col-6 col-md-2">
+    <div class="stat-card">
+      <div class="stat-label">{{ label }}</div>
+      <div class="stat-value" style="color:{{ color }};">{{ val }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-7">
+    <div class="sd-card" style="height:280px;">
+      <div style="font-weight:600;font-size:0.85rem;margin-bottom:16px;">
+        <i class="bi bi-graph-up" style="color:var(--sd-accent);"></i> Ticket Volume (Last 7 Days)
+      </div>
+      <canvas id="trendChart" style="max-height:210px;"></canvas>
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="sd-card" style="height:280px;">
+      <div style="font-weight:600;font-size:0.85rem;margin-bottom:16px;">
+        <i class="bi bi-pie-chart" style="color:var(--sd-purple);"></i> By Status
+      </div>
+      <canvas id="statusChart" style="max-height:210px;"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="sd-card" style="height:240px;">
+      <div style="font-weight:600;font-size:0.85rem;margin-bottom:16px;">
+        <i class="bi bi-bar-chart" style="color:var(--sd-warning);"></i> By Priority
+      </div>
+      <canvas id="priorityChart" style="max-height:180px;"></canvas>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="sd-card">
+      <div style="font-weight:600;font-size:0.85rem;margin-bottom:14px;">
+        <i class="bi bi-people" style="color:var(--sd-success);"></i> Agent Performance
+      </div>
+      <table class="sd-table">
+        <thead><tr><th>Agent</th><th>Assigned</th><th>Resolved</th><th>Rate</th></tr></thead>
+        <tbody>
+          {% for a in agent_stats %}
+          <tr>
+            <td>{{ a.name }}</td>
+            <td>{{ a.assigned }}</td>
+            <td style="color:var(--sd-success);">{{ a.resolved }}</td>
+            <td>
+              {% if a.assigned > 0 %}
+              <div style="background:var(--sd-border);border-radius:4px;height:6px;width:80px;overflow:hidden;">
+                <div style="background:var(--sd-success);height:100%;width:{{ ((a.resolved / a.assigned) * 100)|int }}%;"></div>
+              </div>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="color:var(--sd-muted);text-align:center;">No agents yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="sd-card p-0">
+  <div style="padding:18px 20px;border-bottom:1px solid var(--sd-border);display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-weight:600;font-size:0.9rem;">Recent Tickets</span>
+    <a href="{{ url_for('admin.all_tickets') }}" style="font-size:0.8rem;color:var(--sd-accent);text-decoration:none;">View all</a>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="sd-table">
+      <thead><tr><th>ID</th><th>Title</th><th>Customer</th><th>Agent</th><th>Priority</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for t in recent_tickets %}
+        <tr>
+          <td><span class="ticket-id">#{{ t.id }}</span></td>
+          <td><a href="{{ url_for('agent.view_ticket', ticket_id=t.id) }}">{{ t.title[:50] }}{% if t.title|length > 50 %}...{% endif %}</a></td>
+          <td style="color:var(--sd-muted);font-size:0.8rem;">{{ t.creator.name }}</td>
+          <td style="font-size:0.8rem;">{{ t.assignee.name if t.assignee else '—' }}</td>
+          <td><span class="badge-priority bp-{{ t.priority.value }}">{{ t.priority.value }}</span></td>
+          <td><span class="badge-status bs-{{ t.status.value }}">{{ t.status.value.replace('_',' ') }}</span></td>
+          <td style="color:var(--sd-muted);font-size:0.8rem;">{{ t.created_at.strftime('%b %d') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const trendLabels = {{ labels | tojson }};
+const trendData   = {{ daily_counts | tojson }};
+const statusData  = {{ by_status | tojson }};
+const prioData    = {{ by_priority | tojson }};
+
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: trendLabels,
+    datasets: [{ label: 'Tickets', data: trendData, borderColor: '#3b82f6',
+      backgroundColor: 'rgba(59,130,246,0.08)', fill: true, tension: 0.4,
+      pointBackgroundColor: '#3b82f6', pointRadius: 4 }]
+  },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+    scales: { x: { ticks: { color:'#64748b', font:{family:'DM Mono',size:10} }, grid:{color:'#1e2535'} },
+              y: { ticks: { color:'#64748b', font:{family:'DM Mono',size:10} }, grid:{color:'#1e2535'} } } }
+});
+
+const statusColors = { open:'#3b82f6', in_progress:'#f59e0b', resolved:'#22c55e', closed:'#475569' };
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: statusData.map(d => d[0].replace('_',' ')),
+    datasets: [{ data: statusData.map(d => d[1]),
+      backgroundColor: statusData.map(d => statusColors[d[0]] || '#64748b'), borderWidth:0, spacing:2 }]
+  },
+  options: { maintainAspectRatio: false, plugins: { legend: { position:'bottom',
+    labels:{ color:'#94a3b8', font:{family:'DM Mono',size:10}, padding:12 } } } }
+});
+
+const prioColors = { low:'#22c55e', medium:'#3b82f6', high:'#f59e0b', urgent:'#ef4444' };
+new Chart(document.getElementById('priorityChart'), {
+  type: 'bar',
+  data: {
+    labels: prioData.map(d => d[0]),
+    datasets: [{ data: prioData.map(d => d[1]),
+      backgroundColor: prioData.map(d => prioColors[d[0]] || '#64748b'), borderRadius:6, barThickness:32 }]
+  },
+  options: { maintainAspectRatio: false, plugins: { legend: { display:false } },
+    scales: { x: { ticks:{color:'#94a3b8',font:{family:'DM Mono',size:10}}, grid:{display:false} },
+              y: { ticks:{color:'#64748b',font:{family:'DM Mono',size:10}}, grid:{color:'#1e2535'} } } }
+});
+</script>
+{% endblock %}

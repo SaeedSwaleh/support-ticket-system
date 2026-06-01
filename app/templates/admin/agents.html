@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Agents — SupportDesk{% endblock %}
+{% block page_title %}Manage Agents{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.create_agent') }}" class="btn-sd-primary"><i class="bi bi-person-plus"></i> Add Agent</a>
+{% endblock %}
+
+{% block content %}
+<div class="sd-card p-0">
+  <table class="sd-table">
+    <thead><tr><th>Name</th><th>Email</th><th>Assigned</th><th>Resolved</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for agent in agents %}
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="user-avatar" style="width:28px;height:28px;font-size:0.7rem;background:linear-gradient(135deg,var(--sd-purple),var(--sd-accent));">{{ agent.name[0] }}</div>
+            {{ agent.name }}
+          </div>
+        </td>
+        <td style="color:var(--sd-muted);font-family:var(--font-mono);font-size:0.78rem;">{{ agent.email }}</td>
+        <td>{{ agent.assigned_tickets.count() }}</td>
+        <td style="color:var(--sd-success);">{{ agent.assigned_tickets.filter_by(status='resolved').count() }}</td>
+        <td style="color:var(--sd-muted);font-size:0.8rem;">{{ agent.created_at.strftime('%b %d, %Y') }}</td>
+        <td>
+          {% if agent.is_active %}
+          <span style="background:rgba(34,197,94,0.1);color:var(--sd-success);font-size:0.65rem;font-family:var(--font-mono);padding:3px 8px;border-radius:20px;">active</span>
+          {% else %}
+          <span style="background:rgba(239,68,68,0.1);color:var(--sd-danger);font-size:0.65rem;font-family:var(--font-mono);padding:3px 8px;border-radius:20px;">inactive</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if agent.is_active %}
+          <form method="POST" action="{{ url_for('admin.deactivate_agent', agent_id=agent.id) }}" style="display:inline;" onsubmit="return confirm('Deactivate {{ agent.name }}?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" style="background:none;border:none;color:var(--sd-muted);cursor:pointer;font-size:0.8rem;" title="Deactivate">
+              <i class="bi bi-person-x"></i>
+            </button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" style="text-align:center;color:var(--sd-muted);padding:40px;">No agents yet. <a href="{{ url_for('admin.create_agent') }}" style="color:var(--sd-accent);">Add one →</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

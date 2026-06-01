@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ ticket.id }} — SupportDesk{% endblock %}
+{% block page_title %}Ticket #{{ ticket.id }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('customer.dashboard') }}" class="btn-sd-ghost"><i class="bi bi-arrow-left"></i> Back</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Main ticket -->
+  <div class="col-md-8">
+    <div class="sd-card mb-4">
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <span class="badge-status bs-{{ ticket.status.value }}">{{ ticket.status.value.replace('_',' ') }}</span>
+        <span class="badge-priority bp-{{ ticket.priority.value }}">{{ ticket.priority.value }}</span>
+        <span style="font-size:0.72rem;font-family:var(--font-mono);color:var(--sd-muted);padding:3px 8px;background:rgba(255,255,255,0.04);border-radius:20px;">
+          {{ ticket.category.value.replace('_',' ').title() }}
+        </span>
+      </div>
+      <h2 style="font-size:1.15rem;font-weight:600;margin-bottom:14px;">{{ ticket.title }}</h2>
+      <p style="color:var(--sd-muted);font-size:0.9rem;line-height:1.7;margin:0;">{{ ticket.description }}</p>
+    </div>
+
+    <!-- Comments -->
+    <div class="sd-card mb-4">
+      <div style="font-weight:600;font-size:0.9rem;margin-bottom:16px;">
+        Conversation <span style="color:var(--sd-muted);font-size:0.8rem;">({{ comments|length }})</span>
+      </div>
+
+      {% for c in comments %}
+      <div style="display:flex;gap:12px;margin-bottom:16px;">
+        <div class="user-avatar" style="width:30px;height:30px;font-size:0.7rem;flex-shrink:0;">
+          {{ c.author.name[0] }}
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:0.78rem;margin-bottom:5px;">
+            <strong>{{ c.author.name }}</strong>
+            <span style="color:var(--sd-muted);">· {{ c.created_at.strftime('%b %d, %H:%M') }}</span>
+          </div>
+          <div style="background:rgba(255,255,255,0.03);border:1px solid var(--sd-border);border-radius:8px;padding:10px 14px;font-size:0.875rem;line-height:1.6;">
+            {{ c.content }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      {% if ticket.status.value not in ['resolved','closed'] %}
+      <form method="POST" action="{{ url_for('customer.add_comment', ticket_id=ticket.id) }}" style="margin-top:12px;">
+        {{ form.hidden_tag() }}
+        {{ form.content(class="form-control mb-2", rows=3, placeholder="Reply to this ticket…") }}
+        <button type="submit" class="btn-sd-primary btn-sm"><i class="bi bi-chat"></i> Send Reply</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="col-md-4">
+    <div class="sd-card">
+      <div style="font-size:0.72rem;font-family:var(--font-mono);color:var(--sd-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px;">Details</div>
+      {% for label, val in [
+        ('Ticket ID', '#' ~ ticket.id),
+        ('Created', ticket.created_at.strftime('%b %d, %Y')),
+        ('Updated', ticket.updated_at.strftime('%b %d, %Y')),
+        ('Agent', ticket.assignee.name if ticket.assignee else 'Unassigned'),
+      ] %}
+      <div style="display:flex;justify-content:space-between;font-size:0.82rem;padding:6px 0;border-bottom:1px solid var(--sd-border);">
+        <span style="color:var(--sd-muted);">{{ label }}</span>
+        <span>{{ val }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ ticket.id }} — Agent{% endblock %}
+{% block page_title %}Ticket #{{ ticket.id }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('agent.dashboard') }}" class="btn-sd-ghost"><i class="bi bi-arrow-left"></i> Back</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Main -->
+  <div class="col-md-8">
+    <div class="sd-card mb-4">
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <span class="badge-status bs-{{ ticket.status.value }}">{{ ticket.status.value.replace('_',' ') }}</span>
+        <span class="badge-priority bp-{{ ticket.priority.value }}">{{ ticket.priority.value }}</span>
+        <span style="font-size:0.72rem;font-family:var(--font-mono);color:var(--sd-muted);padding:3px 8px;background:rgba(255,255,255,0.04);border-radius:20px;">
+          {{ ticket.category.value.replace('_',' ').title() }}
+        </span>
+      </div>
+      <h2 style="font-size:1.15rem;font-weight:600;margin-bottom:8px;">{{ ticket.title }}</h2>
+      <p style="font-size:0.78rem;color:var(--sd-muted);margin-bottom:14px;">
+        Submitted by <strong style="color:var(--sd-text);">{{ ticket.creator.name }}</strong>
+        · {{ ticket.created_at.strftime('%B %d, %Y at %H:%M') }}
+      </p>
+      <p style="color:var(--sd-muted);font-size:0.9rem;line-height:1.7;margin:0;">{{ ticket.description }}</p>
+    </div>
+
+    <!-- Comments -->
+    <div class="sd-card">
+      <div style="font-weight:600;font-size:0.9rem;margin-bottom:16px;">
+        Thread <span style="color:var(--sd-muted);font-size:0.8rem;">({{ comments|length }})</span>
+      </div>
+
+      {% for c in comments %}
+      <div style="display:flex;gap:12px;margin-bottom:14px;">
+        <div class="user-avatar" style="width:30px;height:30px;font-size:0.7rem;flex-shrink:0;
+             {% if c.author.is_agent or c.author.is_admin %}background:linear-gradient(135deg,var(--sd-purple),var(--sd-accent));{% endif %}">
+          {{ c.author.name[0] }}
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:0.78rem;margin-bottom:5px;">
+            <strong>{{ c.author.name }}</strong>
+            <span style="color:var(--sd-muted);font-size:0.7rem;font-family:var(--font-mono);">
+              [{{ c.author.role.value }}]
+            </span>
+            {% if c.is_internal %}
+            <span style="background:rgba(167,139,250,0.15);color:var(--sd-purple);font-size:0.62rem;font-family:var(--font-mono);padding:2px 6px;border-radius:10px;">internal</span>
+            {% endif %}
+            <span style="color:var(--sd-muted);">· {{ c.created_at.strftime('%b %d, %H:%M') }}</span>
+          </div>
+          <div style="background:rgba(255,255,255,0.03);border:1px solid var(--sd-border);border-radius:8px;padding:10px 14px;font-size:0.875rem;line-height:1.6;
+               {% if c.is_internal %}border-color:rgba(167,139,250,0.3);{% endif %}">
+            {{ c.content }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- Add comment -->
+      <div style="border-top:1px solid var(--sd-border);padding-top:16px;margin-top:8px;">
+        <form method="POST" action="{{ url_for('agent.add_comment', ticket_id=ticket.id) }}">
+          {{ comment_form.hidden_tag() }}
+          {{ comment_form.content(class="form-control mb-2", rows=3, placeholder="Write a reply or internal note…") }}
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <button type="submit" class="btn-sd-primary btn-sm"><i class="bi bi-chat"></i> Post</button>
+            <label style="font-size:0.8rem;color:var(--sd-muted);cursor:pointer;display:flex;align-items:center;gap:6px;">
+              {{ comment_form.is_internal() }} Mark as internal note
+            </label>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar actions -->
+  <div class="col-md-4">
+    <!-- Status update -->
+    <div class="sd-card mb-3">
+      <div style="font-size:0.72rem;font-family:var(--font-mono);color:var(--sd-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Update Status</div>
+      <form method="POST" action="{{ url_for('agent.update_status', ticket_id=ticket.id) }}">
+        {{ status_form.hidden_tag() }}
+        {{ status_form.status(class="form-select mb-2") }}
+        <button type="submit" class="btn-sd-primary w-100 justify-content-center" style="padding:8px;">
+          <i class="bi bi-arrow-repeat"></i> Update
+        </button>
+      </form>
+    </div>
+
+    <!-- Assign -->
+    {% if not ticket.assignee or ticket.assignee.id != current_user.id %}
+    <div class="sd-card mb-3">
+      <div style="font-size:0.72rem;font-family:var(--font-mono);color:var(--sd-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Assignment</div>
+      <form method="POST" action="{{ url_for('agent.assign_ticket', ticket_id=ticket.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-sd-primary w-100 justify-content-center" style="padding:8px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3);">
+          <i class="bi bi-person-check"></i> Assign to Me
+        </button>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- Details -->
+    <div class="sd-card">
+      <div style="font-size:0.72rem;font-family:var(--font-mono);color:var(--sd-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px;">Details</div>
+      {% for label, val in [
+        ('Ticket ID', '#' ~ ticket.id),
+        ('Customer', ticket.creator.name),
+        ('Agent', ticket.assignee.name if ticket.assignee else 'Unassigned'),
+        ('Created', ticket.created_at.strftime('%b %d, %Y')),
+        ('Updated', ticket.updated_at.strftime('%b %d, %Y')),
+        ('Resolved', ticket.resolved_at.strftime('%b %d, %Y') if ticket.resolved_at else '—'),
+      ] %}
+      <div style="display:flex;justify-content:space-between;font-size:0.82rem;padding:6px 0;border-bottom:1px solid var(--sd-border);">
+        <span style="color:var(--sd-muted);">{{ label }}</span>
+        <span>{{ val }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
